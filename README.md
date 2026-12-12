@@ -73,6 +73,11 @@ infection, sanity and the blink system; saving and loading.
 | `shaders/` | room lightmap, glow and sky shaders |
 | `scripts/tests/`, `tests/` | the playtest bot and its runners, and the checks that need no game files |
 
+## Releasing
+
+The version is written once, as `config/version` in `project.godot`. To release: bump it, merge, then run Actions > Release.
+The workflow tags `v<version>` and refuses a version that already has a release.
+
 ## Tests
 
 To package a build: `godot --headless --path . --export-release "Windows Desktop" build/scp-cb-godot-port.exe`, then

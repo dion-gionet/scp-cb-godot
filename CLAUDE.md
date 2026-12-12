@@ -62,6 +62,10 @@ python3 tools/fetch_assets.py     # the game files into assets/
 - Unknown members on a typed variable (`facility.nope`) still compile and fail only when run. After moving or renaming a member, grep the whole repo (scripts, `tests/`, strings such as the console's `EVENT_VARS`) for the old name.
 - Review means matching gaps against the original, not console polish.
 
+## Releasing
+
+The version lives only in `project.godot` (`config/version`); `export_presets.cfg` leaves its version fields empty so the exporter falls back to it. Bump it before running the Release workflow, which tags `v<version>` and fails if that release exists.
+
 ## Dev toolkit
 
 - `python tools/dev.py start --seed N [--window]` starts the game with a JSON-lines control server (`scripts/debug/dev_server.gd`); then `dev.py cmd state|teleport room=..|advance seconds=..|console line=".."|shot path=..|trace path=..|rooms`, and `dev.py stop`. Screenshots need `--window`. The port defaults to `$DEV_PORT`.

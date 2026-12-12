@@ -124,17 +124,17 @@ jobs:
           EOF
             seen=" "
             for sha in $(git log --no-merges --format=%H "$range"); do
-              pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/$sha/pulls" --jq '.[0] | select(.) | "\(.number)\t\(.title)"')
+              pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/$sha/pulls" --jq '.[0] // empty | "\(.number) \(.title)"')
               if [ -n "$pr" ]; then
-                number=${pr%%$'\t'*}
+                number=${pr%% *}
                 case "$seen" in *" $number "*) continue ;; esac
                 seen="$seen$number "
-                echo "- ${pr#*$'\t'} (#$number)"
+                echo "- ${pr#* } (#$number)"
               else
                 echo "- $(git log -1 --format=%s "$sha") (${sha:0:7})"
               fi
             done
-            [ -z "$previous" ] || echo -e "\n**Full changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${previous}...${{ needs.version.outputs.tag }}"
+            [ -z "$previous" ] || printf '\n%s\n' "**Full changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${previous}...${{ needs.version.outputs.tag }}"
           } > notes.md
           cat notes.md
 

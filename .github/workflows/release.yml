@@ -91,12 +91,52 @@ jobs:
     permissions:
       contents: write
       discussions: write
+      pull-requests: read
     steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
       - uses: actions/download-artifact@v4
         with:
           pattern: scp-cb-godot-port-*
           path: dist
           merge-multiple: true
+
+      # Every non-merge commit since the previous v* release: the title of the pull request that brought it in (listed
+      # once) or, when it has none, its own subject. generate_release_notes would skip commits pushed straight to main.
+      - name: Release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          previous=$(gh release list --exclude-drafts --json tagName --jq '[.[].tagName | select(test("^v[0-9]"))][0] // empty')
+          range=${previous:+$previous..}${GITHUB_SHA}
+          {
+            cat <<EOF
+          SCP: Containment Breach – Godot Port, based on SCP:CB ${BASE_VERSION}. Unzip and run; the game files are in the \`assets\` folder.
+
+          Web version (runs in the browser, mostly for fun; some features and effects may be missing): https://dion-gionet.github.io/scp-cb-godot/
+
+          macOS: the build is not signed. If it will not open, right-click the app and choose Open, or run \`xattr -cr\` on it.
+          Linux: run \`chmod +x scp-cb-godot-port.x86_64\` if the zip did not keep the executable bit.
+
+          ## What's changed
+          EOF
+            seen=" "
+            for sha in $(git log --no-merges --format=%H "$range"); do
+              pr=$(gh api "repos/${GITHUB_REPOSITORY}/commits/$sha/pulls" --jq '.[0] | select(.) | "\(.number)\t\(.title)"')
+              if [ -n "$pr" ]; then
+                number=${pr%%$'\t'*}
+                case "$seen" in *" $number "*) continue ;; esac
+                seen="$seen$number "
+                echo "- ${pr#*$'\t'} (#$number)"
+              else
+                echo "- $(git log -1 --format=%s "$sha") (${sha:0:7})"
+              fi
+            done
+            [ -z "$previous" ] || echo -e "\n**Full changelog**: https://github.com/${GITHUB_REPOSITORY}/compare/${previous}...${{ needs.version.outputs.tag }}"
+          } > notes.md
+          cat notes.md
 
       - uses: softprops/action-gh-release@v3
         with:
@@ -105,14 +145,7 @@ jobs:
           name: ${{ needs.version.outputs.tag }} (SCP:CB ${{ env.BASE_VERSION }})
           files: dist/*.zip
           discussion_category_name: Announcements
-          generate_release_notes: true
-          body: |
-            SCP: Containment Breach – Godot Port, based on SCP:CB ${{ env.BASE_VERSION }}. Unzip and run; the game files are in the `assets` folder.
-
-            Web version (runs in the browser, mostly for fun; some features and effects may be missing): https://dion-gionet.github.io/scp-cb-godot/
-
-            macOS: the build is not signed. If it will not open, right-click the app and choose Open, or run `xattr -cr` on it.
-            Linux: run `chmod +x scp-cb-godot-port.x86_64` if the zip did not keep the executable bit.
+          body_path: notes.md
 
   web:
     needs: publish
